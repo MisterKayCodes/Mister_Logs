@@ -1,0 +1,152 @@
+import csv
+import io
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse, StreamingResponse
+from sqlalchemy.orm import Session
+
+from data.database import get_db
+from data.models import Activity, ActivityLog
+from data.schemas import ActivityCreate, ActivityOut, ActivityUpdate, TodayItemOut, TodayResponse
+
+router = APIRouter(prefix="/api", tags=["Activities"])
+
+
+def _is_due_today(activity: Activity, today: date) -> bool:
+    """Return True if an active activity should appear on today's checklist."""
+    if not activity.is_active:
+        return False
+    if activity.activity_type == "recurring":
+        if activity.schedule_rule == "daily":
+            return True
+        if activity.schedule_rule == "weekly":
+            return activity.schedule_day == today.weekday()
+        return True
+    # Flexible and one_time activities appear on Today until archived/completed
+    if activity.activity_type == "one_time" and activity.due_date:
+        return activity.due_date <= today
+    return True
+
+
+@router.get("/today", response_model=TodayResponse)
+def get_today(db: Session = Depends(get_db)):
+    today = date.today()
+    activities = (
+        db.query(Activity)
+        .filter(Activity.is_active == True)
+        .order_by(Activity.scheduled_time.asc().nullslast(), Activity.id.asc())
+        .all()
+    )
+    completed_ids = {
+        log.activity_id
+        for log in db.query(ActivityLog).filter(ActivityLog.completed_date == today).all()
+    }
+
+    business, personal = [], []
+    for act in activities:
+        if not _is_due_today(act, today):
+            continue
+        item = TodayItemOut.model_validate(act)
+        item.completed_today = act.id in completed_ids
+        if act.category == "personal":
+            personal.append(item)
+        else:
+            business.append(item)
+
+    return TodayResponse(date=today, business=business, personal=personal)
+
+
+@router.post("/activities/{activity_id}/toggle")
+def toggle_activity_today(activity_id: int, db: Session = Depends(get_db)):
+    act = db.query(Activity).filter(Activity.id == activity_id).first()
+    if not act:
+        raise HTTPException(status_code=404, detail="Activity not found")
+
+    today = date.today()
+    existing = (
+        db.query(ActivityLog)
+        .filter(ActivityLog.activity_id == activity_id, ActivityLog.completed_date == today)
+        .first()
+    )
+    if existing:
+        db.delete(existing)
+        db.commit()
+        return {"activity_id": activity_id, "completed_today": False}
+
+    db.add(ActivityLog(activity_id=activity_id, completed_date=today))
+    db.commit()
+    return {"activity_id": activity_id, "completed_today": True}
+
+
+@router.get("/activities", response_model=list[ActivityOut])
+def list_activities(include_inactive: bool = False, db: Session = Depends(get_db)):
+    q = db.query(Activity)
+    if not include_inactive:
+        q = q.filter(Activity.is_active == True)
+    return q.order_by(Activity.id.desc()).all()
+
+
+@router.post("/activities", response_model=ActivityOut, status_code=201)
+def create_activity(payload: ActivityCreate, db: Session = Depends(get_db)):
+    act = Activity(**payload.model_dump())
+    db.add(act)
+    db.commit()
+    db.refresh(act)
+    return act
+
+
+@router.patch("/activities/{activity_id}", response_model=ActivityOut)
+def update_activity(activity_id: int, payload: ActivityUpdate, db: Session = Depends(get_db)):
+    act = db.query(Activity).filter(Activity.id == activity_id).first()
+    if not act:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(act, field, value)
+    db.commit()
+    db.refresh(act)
+    return act
+
+
+@router.delete("/activities/{activity_id}")
+def delete_activity(activity_id: int, db: Session = Depends(get_db)):
+    act = db.query(Activity).filter(Activity.id == activity_id).first()
+    if not act:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    db.delete(act)
+    db.commit()
+    return {"deleted": True, "id": activity_id}
+
+
+@router.get("/activities/export")
+def export_activities(
+    format: Literal["csv", "json"] = Query("csv"),
+    db: Session = Depends(get_db),
+):
+    activities = db.query(Activity).order_by(Activity.id.asc()).all()
+    if format == "json":
+        data = [ActivityOut.model_validate(a).model_dump(mode="json") for a in activities]
+        return JSONResponse(
+            content=data,
+            headers={"Content-Disposition": "attachment; filename=mister_log_activities.json"},
+        )
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        ["id", "title", "category", "activity_type", "schedule_rule", "schedule_day", "scheduled_time", "due_date", "is_active", "created_at"]
+    )
+    for a in activities:
+        writer.writerow([
+            a.id, a.title, a.category, a.activity_type,
+            a.schedule_rule or "", a.schedule_day if a.schedule_day is not None else "",
+            a.scheduled_time or "", a.due_date.isoformat() if a.due_date else "",
+            a.is_active, a.created_at.isoformat(),
+        ])
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=mister_log_activities.csv"},
+    )

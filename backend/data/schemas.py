@@ -1,0 +1,54 @@
+from datetime import date, datetime
+from typing import Literal, Optional
+from pydantic import BaseModel, ConfigDict
+
+
+CategoryType = Literal["business", "personal"]
+ActivityType = Literal["recurring", "flexible", "one_time"]
+ScheduleRuleType = Literal["daily", "weekly"]
+
+
+class ActivityCreate(BaseModel):
+    title: str
+    category: CategoryType = "business"
+    activity_type: ActivityType = "flexible"
+    schedule_rule: Optional[ScheduleRuleType] = None
+    schedule_day: Optional[int] = None
+    scheduled_time: Optional[str] = None
+    due_date: Optional[date] = None
+
+
+class ActivityUpdate(BaseModel):
+    title: Optional[str] = None
+    category: Optional[CategoryType] = None
+    activity_type: Optional[ActivityType] = None
+    schedule_rule: Optional[ScheduleRuleType] = None
+    schedule_day: Optional[int] = None
+    scheduled_time: Optional[str] = None
+    due_date: Optional[date] = None
+    is_active: Optional[bool] = None
+
+
+class ActivityOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    category: str
+    activity_type: str
+    schedule_rule: Optional[str] = None
+    schedule_day: Optional[int] = None
+    scheduled_time: Optional[str] = None
+    due_date: Optional[date] = None
+    is_active: bool
+    created_at: datetime
+
+
+class TodayItemOut(ActivityOut):
+    completed_today: bool = False
+
+
+class TodayResponse(BaseModel):
+    date: date
+    business: list[TodayItemOut]
+    personal: list[TodayItemOut]

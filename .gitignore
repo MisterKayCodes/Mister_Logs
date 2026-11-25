@@ -1,0 +1,19 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+
+# Environment
+.env
+
+# Node / Frontend
+node_modules/
+dist/
+
+# Logs & Sessions
+logs/
+*.log
+*.session
+*.session-journal

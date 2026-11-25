@@ -1,0 +1,17 @@
+import axios from 'axios'
+
+const api = axios.create({
+  baseURL: '/api',
+})
+
+export const todayApi = {
+  getToday: () => api.get('/today').then((r) => r.data),
+  toggle: (id) => api.post(`/activities/${id}/toggle`).then((r) => r.data),
+}
+
+export const activitiesApi = {
+  list: () => api.get('/activities').then((r) => r.data),
+  create: (payload) => api.post('/activities', payload).then((r) => r.data),
+  remove: (id) => api.delete(`/activities/${id}`).then((r) => r.data),
+  exportUrl: (format = 'csv') => `/api/activities/export?format=${format}`,
+}

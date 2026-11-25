@@ -1,0 +1,32 @@
+from datetime import date, datetime
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy.orm import relationship
+from data.database import Base
+
+
+class Activity(Base):
+    __tablename__ = "activities"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(255), nullable=False)
+    category = Column(String(50), nullable=False, default="business")  # business | personal
+    activity_type = Column(String(50), nullable=False, default="flexible")  # recurring | flexible | one_time
+    schedule_rule = Column(String(50), nullable=True)  # daily | weekly | None
+    schedule_day = Column(Integer, nullable=True)  # 0 (Mon) - 6 (Sun) for weekly
+    scheduled_time = Column(String(10), nullable=True)  # "HH:MM"
+    due_date = Column(Date, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    logs = relationship("ActivityLog", back_populates="activity", cascade="all, delete-orphan")
+
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    activity_id = Column(Integer, ForeignKey("activities.id", ondelete="CASCADE"), nullable=False, index=True)
+    completed_date = Column(Date, nullable=False, default=date.today, index=True)
+    completed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    activity = relationship("Activity", back_populates="logs")
