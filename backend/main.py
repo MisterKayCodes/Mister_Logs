@@ -1,5 +1,6 @@
+from contextlib import asynccontextmanager
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
@@ -7,12 +8,21 @@ from data.database import init_db
 from api.routes.activities import router as activities_router
 from api.routes.finance import router as finance_router
 from api.routes.notes import router as notes_router
+from services.reminder_scheduler import TRIGGERS, shutdown_scheduler, start_scheduler
 
 load_dotenv()
 
 init_db()
 
-app = FastAPI(title=os.getenv("APP_NAME", "Mister Log"))
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    start_scheduler()
+    yield
+    shutdown_scheduler()
+
+
+app = FastAPI(title=os.getenv("APP_NAME", "Mister Log"), lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -34,6 +44,15 @@ def health_check():
         "app": os.getenv("APP_NAME", "Mister Log"),
         "message": "Mister, are you ready to code?",
     }
+
+
+@app.post("/api/reminders/test/{trigger_name}")
+def test_reminder(trigger_name: str):
+    fn = TRIGGERS.get(trigger_name)
+    if not fn:
+        raise HTTPException(status_code=404, detail=f"Unknown trigger. Choose from: {list(TRIGGERS.keys())}")
+    fn()
+    return {"triggered": trigger_name}
 
 
 if __name__ == "__main__":
