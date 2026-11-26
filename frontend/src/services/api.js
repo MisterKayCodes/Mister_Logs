@@ -12,6 +12,7 @@ export const todayApi = {
 export const activitiesApi = {
   list: () => api.get('/activities').then((r) => r.data),
   create: (payload) => api.post('/activities', payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/activities/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/activities/${id}`).then((r) => r.data),
   exportUrl: (format = 'csv', scope = 'activities') =>
     `/api/activities/export?format=${format}&scope=${scope}`,

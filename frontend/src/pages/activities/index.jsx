@@ -4,8 +4,15 @@ import ExportButtons from '../../components/common/ExportButtons'
 import ActivityForm from './components/ActivityForm'
 import ActivityList from './components/ActivityList'
 
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'business', label: 'Business' },
+  { id: 'personal', label: 'Personal' },
+]
+
 export default function ActivitiesPage() {
   const [items, setItems] = useState([])
+  const [categoryFilter, setCategoryFilter] = useState('all')
 
   const load = () => activitiesApi.list().then(setItems)
 
@@ -18,10 +25,18 @@ export default function ActivitiesPage() {
     load()
   }
 
+  const handleUpdate = async (id, payload) => {
+    await activitiesApi.update(id, payload)
+    load()
+  }
+
   const handleDelete = async (id) => {
     await activitiesApi.remove(id)
     load()
   }
+
+  const filteredItems =
+    categoryFilter === 'all' ? items : items.filter((item) => item.category === categoryFilter)
 
   return (
     <div className="space-y-6">
@@ -40,7 +55,26 @@ export default function ActivitiesPage() {
       </div>
 
       <ActivityForm onCreate={handleCreate} />
-      <ActivityList items={items} onDelete={handleDelete} />
+
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setCategoryFilter(f.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                categoryFilter === f.id
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <ActivityList items={filteredItems} onUpdate={handleUpdate} onDelete={handleDelete} />
+      </div>
     </div>
   )
 }
