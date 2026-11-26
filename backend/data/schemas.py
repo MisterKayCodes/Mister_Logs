@@ -87,11 +87,13 @@ class TransactionOut(BaseModel):
 
 class NoteCreate(BaseModel):
     title: str
+    folder: str = "General"
     content: str = ""
 
 
 class NoteUpdate(BaseModel):
     title: Optional[str] = None
+    folder: Optional[str] = None
     content: Optional[str] = None
 
 
@@ -100,6 +102,7 @@ class NoteOut(BaseModel):
 
     id: int
     title: str
+    folder: str
     content: str
     created_at: datetime
     updated_at: datetime
@@ -119,3 +122,14 @@ class PaginatedTransactions(BaseModel):
     total: int
     page: int
     pages: int
+
+
+class FolderCreate(BaseModel):
+    name: str
+
+
+class FolderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str

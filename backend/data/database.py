@@ -31,4 +31,14 @@ def init_db():
             conn.execute(text("ALTER TABLE activities ADD COLUMN schedule_days VARCHAR(50)"))
         if "weekly_target" not in cols:
             conn.execute(text("ALTER TABLE activities ADD COLUMN weekly_target INTEGER"))
+        note_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(notes)"))}
+        if "folder" not in note_cols:
+            conn.execute(text("ALTER TABLE notes ADD COLUMN folder VARCHAR(100) NOT NULL DEFAULT 'General'"))
         conn.commit()
+    from data.models import NoteFolder
+    db = SessionLocal()
+    if db.query(NoteFolder).count() == 0:
+        for name in ["General", "Business", "Ideas", "Engineering"]:
+            db.add(NoteFolder(name=name))
+        db.commit()
+    db.close()

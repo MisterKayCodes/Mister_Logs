@@ -27,9 +27,14 @@ export const financeApi = {
 }
 
 export const notesApi = {
-  list: () => api.get('/notes').then((r) => r.data),
+  list: (folder = '') =>
+    api.get('/notes', { params: folder ? { folder } : {} }).then((r) => r.data),
   create: (payload) => api.post('/notes', payload).then((r) => r.data),
   update: (id, payload) => api.patch(`/notes/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/notes/${id}`).then((r) => r.data),
   exportUrl: (format = 'txt') => `/api/notes/export?format=${format}`,
+  listFolders: () => api.get('/notes/folders').then((r) => r.data),
+  createFolder: (name) => api.post('/notes/folders', { name }).then((r) => r.data),
+  renameFolder: (id, name) => api.patch(`/notes/folders/${id}`, { name }).then((r) => r.data),
+  deleteFolder: (id) => api.delete(`/notes/folders/${id}`).then((r) => r.data),
 }

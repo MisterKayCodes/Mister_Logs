@@ -12,8 +12,11 @@ router = APIRouter(prefix="/api/notes", tags=["Notes"])
 
 
 @router.get("", response_model=list[NoteOut])
-def list_notes(db: Session = Depends(get_db)):
-    return db.query(Note).order_by(Note.updated_at.desc(), Note.id.desc()).all()
+def list_notes(folder: str | None = None, db: Session = Depends(get_db)):
+    q = db.query(Note)
+    if folder:
+        q = q.filter(Note.folder == folder)
+    return q.order_by(Note.updated_at.desc(), Note.id.desc()).all()
 
 
 @router.post("", response_model=NoteOut, status_code=201)
@@ -66,3 +69,54 @@ def export_notes(
         content=text,
         headers={"Content-Disposition": "attachment; filename=mister_log_notes.txt"},
     )
+
+
+from data.models import NoteFolder
+from data.schemas import FolderCreate, FolderOut
+
+
+@router.get("/folders", response_model=list[FolderOut])
+def list_folders(db: Session = Depends(get_db)):
+    return db.query(NoteFolder).order_by(NoteFolder.id.asc()).all()
+
+
+@router.post("/folders", response_model=FolderOut, status_code=201)
+def create_folder(payload: FolderCreate, db: Session = Depends(get_db)):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Folder name required")
+    if db.query(NoteFolder).filter(NoteFolder.name == name).first():
+        raise HTTPException(status_code=400, detail="Folder already exists")
+    f = NoteFolder(name=name)
+    db.add(f)
+    db.commit()
+    db.refresh(f)
+    return f
+
+
+@router.patch("/folders/{folder_id}", response_model=FolderOut)
+def rename_folder(folder_id: int, payload: FolderCreate, db: Session = Depends(get_db)):
+    f = db.query(NoteFolder).filter(NoteFolder.id == folder_id).first()
+    if not f:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    new_name = payload.name.strip()
+    if not new_name:
+        raise HTTPException(status_code=400, detail="Folder name required")
+    db.query(Note).filter(Note.folder == f.name).update({"folder": new_name})
+    f.name = new_name
+    db.commit()
+    db.refresh(f)
+    return f
+
+
+@router.delete("/folders/{folder_id}")
+def delete_folder(folder_id: int, db: Session = Depends(get_db)):
+    f = db.query(NoteFolder).filter(NoteFolder.id == folder_id).first()
+    if not f:
+        raise HTTPException(status_code=404, detail="Folder not found")
+    if f.name == "General":
+        raise HTTPException(status_code=400, detail="Cannot delete General folder")
+    db.query(Note).filter(Note.folder == f.name).update({"folder": "General"})
+    db.delete(f)
+    db.commit()
+    return {"deleted": True, "id": folder_id}

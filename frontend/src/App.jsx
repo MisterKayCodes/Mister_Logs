@@ -2,7 +2,7 @@ import { useState } from 'react'
 import TodayPage from './pages/TodayPage'
 import ActivitiesPage from './pages/ActivitiesPage'
 import FinancePage from './pages/finance'
-import NotesPage from './pages/NotesPage'
+import NotesPage from './pages/notes'
 
 const TABS = [
   { id: 'today', label: 'TODAY' },
