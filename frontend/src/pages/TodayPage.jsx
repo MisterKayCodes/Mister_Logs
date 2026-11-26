@@ -34,7 +34,7 @@ function Section({ title, items, onToggle }) {
                 ) : (
                   <Circle className="w-5 h-5 text-zinc-500 shrink-0" />
                 )}
-                <span className={`truncate font-medium ${item.completed_today ? 'line-through' : ''}`}>
+                <span className={`font-medium leading-snug ${item.completed_today ? 'line-through' : ''}`}>
                   {item.title}
                 </span>
               </div>
