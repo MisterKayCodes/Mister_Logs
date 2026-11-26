@@ -1,8 +1,31 @@
 import axios from 'axios'
 
+const BASE = import.meta.env.VITE_API_BASE_URL || ''
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: `${BASE}/api`,
 })
+
+// Inject auth token on every request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('ml_token')
+  if (token) {
+    config.headers['Authorization'] = `Bearer ${token}`
+  }
+  return config
+})
+
+// On 401, clear token and force re-login
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401) {
+      localStorage.removeItem('ml_token')
+      window.location.reload()
+    }
+    return Promise.reject(err)
+  }
+)
 
 export const todayApi = {
   getToday: () => api.get('/today').then((r) => r.data),
@@ -15,7 +38,7 @@ export const activitiesApi = {
   update: (id, payload) => api.patch(`/activities/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/activities/${id}`).then((r) => r.data),
   exportUrl: (format = 'csv', scope = 'activities') =>
-    `/api/activities/export?format=${format}&scope=${scope}`,
+    `${BASE}/api/activities/export?format=${format}&scope=${scope}`,
 }
 
 export const financeApi = {
@@ -24,7 +47,7 @@ export const financeApi = {
   create: (payload) => api.post('/finance/transactions', payload).then((r) => r.data),
   update: (id, payload) => api.patch(`/finance/transactions/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/finance/transactions/${id}`).then((r) => r.data),
-  exportUrl: (format = 'csv') => `/api/finance/export?format=${format}`,
+  exportUrl: (format = 'csv') => `${BASE}/api/finance/export?format=${format}`,
   // purchase items
   listItems: (txId) => api.get(`/finance/transactions/${txId}/items`).then((r) => r.data),
   addItem: (txId, payload) => api.post(`/finance/transactions/${txId}/items`, payload).then((r) => r.data),
@@ -37,7 +60,7 @@ export const notesApi = {
   create: (payload) => api.post('/notes', payload).then((r) => r.data),
   update: (id, payload) => api.patch(`/notes/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/notes/${id}`).then((r) => r.data),
-  exportUrl: (format = 'txt') => `/api/notes/export?format=${format}`,
+  exportUrl: (format = 'txt') => `${BASE}/api/notes/export?format=${format}`,
   listFolders: () => api.get('/notes/folders').then((r) => r.data),
   createFolder: (name) => api.post('/notes/folders', { name }).then((r) => r.data),
   renameFolder: (id, name) => api.patch(`/notes/folders/${id}`, { name }).then((r) => r.data),
