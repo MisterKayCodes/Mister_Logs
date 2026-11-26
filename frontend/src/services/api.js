@@ -23,3 +23,11 @@ export const financeApi = {
   remove: (id) => api.delete(`/finance/transactions/${id}`).then((r) => r.data),
   exportUrl: (format = 'csv') => `/api/finance/export?format=${format}`,
 }
+
+export const notesApi = {
+  list: () => api.get('/notes').then((r) => r.data),
+  create: (payload) => api.post('/notes', payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/notes/${id}`, payload).then((r) => r.data),
+  remove: (id) => api.delete(`/notes/${id}`).then((r) => r.data),
+  exportUrl: (format = 'txt') => `/api/notes/export?format=${format}`,
+}

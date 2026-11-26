@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from data.database import init_db
 from api.routes.activities import router as activities_router
 from api.routes.finance import router as finance_router
+from api.routes.notes import router as notes_router
 
 load_dotenv()
 
@@ -23,6 +24,7 @@ app.add_middleware(
 
 app.include_router(activities_router)
 app.include_router(finance_router)
+app.include_router(notes_router)
 
 
 @app.get("/api/health")

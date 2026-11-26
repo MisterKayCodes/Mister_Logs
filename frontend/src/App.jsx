@@ -2,6 +2,7 @@ import { useState } from 'react'
 import TodayPage from './pages/TodayPage'
 import ActivitiesPage from './pages/ActivitiesPage'
 import FinancePage from './pages/FinancePage'
+import NotesPage from './pages/NotesPage'
 
 const TABS = [
   { id: 'today', label: 'TODAY' },
@@ -16,7 +17,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <header className="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <span className="font-bold tracking-tight text-white">MISTER LOG</span>
           <nav className="flex items-center gap-1">
             {TABS.map((t) => (
@@ -36,15 +37,11 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 py-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
         {tab === 'today' && <TodayPage />}
         {tab === 'activities' && <ActivitiesPage />}
         {tab === 'finance' && <FinancePage />}
-        {tab === 'notes' && (
-          <div className="p-8 rounded-xl bg-zinc-900 border border-zinc-800 text-center text-zinc-400 text-sm">
-            Notes module — coming in Milestone 3.
-          </div>
-        )}
+        {tab === 'notes' && <NotesPage />}
       </main>
     </div>
   )

@@ -1,0 +1,68 @@
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse, PlainTextResponse
+from sqlalchemy.orm import Session
+
+from data.database import get_db
+from data.models import Note
+from data.schemas import NoteCreate, NoteOut, NoteUpdate
+
+router = APIRouter(prefix="/api/notes", tags=["Notes"])
+
+
+@router.get("", response_model=list[NoteOut])
+def list_notes(db: Session = Depends(get_db)):
+    return db.query(Note).order_by(Note.updated_at.desc(), Note.id.desc()).all()
+
+
+@router.post("", response_model=NoteOut, status_code=201)
+def create_note(payload: NoteCreate, db: Session = Depends(get_db)):
+    note = Note(**payload.model_dump())
+    db.add(note)
+    db.commit()
+    db.refresh(note)
+    return note
+
+
+@router.patch("/{note_id}", response_model=NoteOut)
+def update_note(note_id: int, payload: NoteUpdate, db: Session = Depends(get_db)):
+    note = db.query(Note).filter(Note.id == note_id).first()
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(note, field, value)
+    db.commit()
+    db.refresh(note)
+    return note
+
+
+@router.delete("/{note_id}")
+def delete_note(note_id: int, db: Session = Depends(get_db)):
+    note = db.query(Note).filter(Note.id == note_id).first()
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    db.delete(note)
+    db.commit()
+    return {"deleted": True, "id": note_id}
+
+
+@router.get("/export")
+def export_notes(
+    format: Literal["txt", "json"] = Query("txt"),
+    db: Session = Depends(get_db),
+):
+    notes = db.query(Note).order_by(Note.updated_at.desc(), Note.id.desc()).all()
+    if format == "json":
+        data = [NoteOut.model_validate(n).model_dump(mode="json") for n in notes]
+        return JSONResponse(
+            content=data,
+            headers={"Content-Disposition": "attachment; filename=mister_log_notes.json"},
+        )
+
+    blocks = [f"# {n.title}\n({n.updated_at.isoformat()})\n\n{n.content}\n" for n in notes]
+    text = "\n---\n\n".join(blocks)
+    return PlainTextResponse(
+        content=text,
+        headers={"Content-Disposition": "attachment; filename=mister_log_notes.txt"},
+    )
