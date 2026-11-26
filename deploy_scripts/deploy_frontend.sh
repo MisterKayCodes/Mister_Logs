@@ -12,4 +12,7 @@ cd frontend
 npm install
 npm run build
 
+echo "=> Deploying to Vercel (production)..."
+vercel --prod
+
 echo "=> Frontend Deployment Complete!"
