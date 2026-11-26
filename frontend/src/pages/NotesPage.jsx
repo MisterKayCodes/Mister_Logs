@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Download, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, Plus, Save, Trash2 } from 'lucide-react'
 import { notesApi } from '../services/api'
+import ExportButtons from '../components/common/ExportButtons'
 
 export default function NotesPage() {
   const [notes, setNotes] = useState([])
@@ -103,18 +104,12 @@ export default function NotesPage() {
           <p className="text-sm text-zinc-400">{notes.length} note(s)</p>
         </div>
         <div className="flex items-center gap-2">
-          <a
-            href={notesApi.exportUrl('txt')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200"
-          >
-            <Download className="w-3.5 h-3.5" /> TXT
-          </a>
-          <a
-            href={notesApi.exportUrl('json')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200"
-          >
-            <Download className="w-3.5 h-3.5" /> JSON
-          </a>
+          <ExportButtons
+            links={[
+              { label: 'TXT', href: notesApi.exportUrl('txt') },
+              { label: 'JSON', href: notesApi.exportUrl('json') },
+            ]}
+          />
           <button
             onClick={openNew}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white transition"

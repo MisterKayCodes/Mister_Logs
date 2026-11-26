@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Download, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { activitiesApi } from '../services/api'
+import ExportButtons from '../components/common/ExportButtons'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -52,20 +53,12 @@ export default function ActivitiesPage() {
           <h1 className="text-2xl font-bold text-white">Activities</h1>
           <p className="text-sm text-zinc-400">Organise recurring routines, flexible tasks, and one-time items.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <a
-            href={activitiesApi.exportUrl('csv')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200"
-          >
-            <Download className="w-3.5 h-3.5" /> CSV
-          </a>
-          <a
-            href={activitiesApi.exportUrl('json')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200"
-          >
-            <Download className="w-3.5 h-3.5" /> JSON
-          </a>
-        </div>
+        <ExportButtons
+          links={[
+            { label: 'CSV', href: activitiesApi.exportUrl('csv') },
+            { label: 'JSON', href: activitiesApi.exportUrl('json') },
+          ]}
+        />
       </div>
 
       <form onSubmit={handleCreate} className="p-4 rounded-xl bg-zinc-900 border border-zinc-800 space-y-3">

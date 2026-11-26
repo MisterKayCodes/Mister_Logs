@@ -17,9 +17,10 @@ export const activitiesApi = {
 }
 
 export const financeApi = {
-  list: (txType = '') =>
-    api.get('/finance/transactions', { params: txType ? { tx_type: txType } : {} }).then((r) => r.data),
+  list: (params = {}) =>
+    api.get('/finance/transactions', { params }).then((r) => r.data),
   create: (payload) => api.post('/finance/transactions', payload).then((r) => r.data),
+  update: (id, payload) => api.patch(`/finance/transactions/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/finance/transactions/${id}`).then((r) => r.data),
   exportUrl: (format = 'csv') => `/api/finance/export?format=${format}`,
 }

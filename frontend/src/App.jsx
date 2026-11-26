@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import TodayPage from './pages/TodayPage'
 import ActivitiesPage from './pages/ActivitiesPage'
-import FinancePage from './pages/FinancePage'
+import FinancePage from './pages/finance'
 import NotesPage from './pages/NotesPage'
 
 const TABS = [

@@ -54,7 +54,7 @@ class TodayResponse(BaseModel):
     personal: list[TodayItemOut]
 
 
-TxType = Literal["expense", "income", "transfer", "bank_charge"]
+TxType = Literal["expense", "income", "internal_transfer", "gift_given", "gift_received", "refund"]
 
 
 class TransactionCreate(BaseModel):
@@ -97,3 +97,19 @@ class NoteOut(BaseModel):
     content: str
     created_at: datetime
     updated_at: datetime
+
+
+class TransactionUpdate(BaseModel):
+    tx_date: Optional[date] = None
+    account: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+    tx_type: Optional[TxType] = None
+    amount: Optional[float] = None
+
+
+class PaginatedTransactions(BaseModel):
+    items: list[TransactionOut]
+    total: int
+    page: int
+    pages: int
