@@ -34,6 +34,11 @@ def init_db():
         note_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(notes)"))}
         if "folder" not in note_cols:
             conn.execute(text("ALTER TABLE notes ADD COLUMN folder VARCHAR(100) NOT NULL DEFAULT 'General'"))
+        tx_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(transactions)"))}
+        if "tx_time" not in tx_cols:
+            conn.execute(text("ALTER TABLE transactions ADD COLUMN tx_time VARCHAR(10)"))
+        if "notes" not in tx_cols:
+            conn.execute(text("ALTER TABLE transactions ADD COLUMN notes TEXT"))
         # purchase_items is created by create_all; no ALTER needed
         conn.commit()
     from data.models import NoteFolder

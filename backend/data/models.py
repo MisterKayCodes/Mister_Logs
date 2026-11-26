@@ -39,8 +39,10 @@ class Transaction(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     tx_date = Column(Date, nullable=False, default=date.today, index=True)
+    tx_time = Column(String(10), nullable=True)  # HH:MM (24h)
     account = Column(String(100), nullable=False)
     description = Column(String(255), nullable=False)
+    notes = Column(Text, nullable=True)
     category = Column(String(100), nullable=False)
     tx_type = Column(String(50), nullable=False, default="expense")  # expense | income | transfer | bank_charge
     amount = Column(Float, nullable=False)

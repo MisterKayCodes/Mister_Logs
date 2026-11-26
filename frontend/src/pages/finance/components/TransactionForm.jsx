@@ -11,12 +11,18 @@ const AUTO_CATEGORIES = {
   internal_transfer: 'Transfer',
 }
 const todayStr = () => new Date().toISOString().slice(0, 10)
+const nowTimeStr = () => {
+  const d = new Date()
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 export default function TransactionForm({ initial, onSave, onDelete, onBack }) {
   const isEdit = !!initial?.id
   const [txDate, setTxDate] = useState(initial?.tx_date || todayStr())
+  const [txTime, setTxTime] = useState(initial?.tx_time || nowTimeStr())
   const [account, setAccount] = useState(initial?.account || 'PalmPay')
   const [description, setDescription] = useState(initial?.description || '')
+  const [notes, setNotes] = useState(initial?.notes || '')
   const [txType, setTxType] = useState(initial?.tx_type || 'expense')
   const [category, setCategory] = useState(
     initial?.category || (AUTO_CATEGORIES[initial?.tx_type] ? '' : 'Needs')
@@ -31,8 +37,10 @@ export default function TransactionForm({ initial, onSave, onDelete, onBack }) {
     const resolvedCategory = AUTO_CATEGORIES[txType] || category
     onSave({
       tx_date: txDate || todayStr(),
+      tx_time: txTime || null,
       account,
       description: description.trim(),
+      notes: notes.trim() || null,
       category: resolvedCategory,
       tx_type: txType,
       amount: Number(amount),
@@ -72,11 +80,17 @@ export default function TransactionForm({ initial, onSave, onDelete, onBack }) {
         {isEdit ? 'Edit Transaction' : 'Record Transaction'}
       </h2>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <input
           type="date"
           value={txDate}
           onChange={(e) => setTxDate(e.target.value)}
+          className="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-base sm:text-sm text-zinc-200"
+        />
+        <input
+          type="time"
+          value={txTime}
+          onChange={(e) => setTxTime(e.target.value)}
           className="px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-base sm:text-sm text-zinc-200"
         />
         <select
@@ -127,6 +141,14 @@ export default function TransactionForm({ initial, onSave, onDelete, onBack }) {
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       )}
+
+      <textarea
+        rows={2}
+        placeholder="Why / context (optional, for weekly review)..."
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        className="w-full px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-600 resize-none"
+      />
 
       {isEdit && (
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">

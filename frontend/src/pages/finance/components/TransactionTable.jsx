@@ -34,7 +34,10 @@ export default function TransactionTable({ items, page, pages, onPageChange, onS
                 className="hover:bg-zinc-800/40 cursor-pointer"
               >
                 <td className="px-2.5 py-3.5 sm:px-3 text-zinc-400 whitespace-nowrap">
-                  {`${r.tx_date.slice(8, 10)}-${r.tx_date.slice(5, 7)}`}
+                  <div>{`${r.tx_date.slice(8, 10)}-${r.tx_date.slice(5, 7)}`}</div>
+                  {r.tx_time && (
+                    <div className="text-[10px] text-zinc-500">{r.tx_time}</div>
+                  )}
                 </td>
                 <td className="px-2.5 py-2.5 pr-3 sm:px-3 text-zinc-200 truncate">{r.account}</td>
                 <td className="px-2.5 py-2.5 sm:px-3 text-zinc-100 truncate">{r.description}</td>

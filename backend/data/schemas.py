@@ -65,8 +65,10 @@ TxType = Literal["expense", "income", "internal_transfer", "gift_given", "gift_r
 
 class TransactionCreate(BaseModel):
     tx_date: Optional[date] = None
+    tx_time: Optional[str] = None
     account: str
     description: str
+    notes: Optional[str] = None
     category: str
     tx_type: TxType = "expense"
     amount: float
@@ -77,8 +79,10 @@ class TransactionOut(BaseModel):
 
     id: int
     tx_date: date
+    tx_time: Optional[str] = None
     account: str
     description: str
+    notes: Optional[str] = None
     category: str
     tx_type: str
     amount: float
