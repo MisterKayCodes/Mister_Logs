@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict
 
 CategoryType = Literal["business", "personal"]
 ActivityType = Literal["recurring", "flexible", "one_time"]
-ScheduleRuleType = Literal["daily", "weekly"]
+ScheduleRuleType = Literal["daily", "weekly", "custom_days"]
 
 
 class ActivityCreate(BaseModel):
@@ -14,6 +14,8 @@ class ActivityCreate(BaseModel):
     activity_type: ActivityType = "flexible"
     schedule_rule: Optional[ScheduleRuleType] = None
     schedule_day: Optional[int] = None
+    schedule_days: Optional[str] = None
+    weekly_target: Optional[int] = None
     scheduled_time: Optional[str] = None
     due_date: Optional[date] = None
 
@@ -24,6 +26,8 @@ class ActivityUpdate(BaseModel):
     activity_type: Optional[ActivityType] = None
     schedule_rule: Optional[ScheduleRuleType] = None
     schedule_day: Optional[int] = None
+    schedule_days: Optional[str] = None
+    weekly_target: Optional[int] = None
     scheduled_time: Optional[str] = None
     due_date: Optional[date] = None
     is_active: Optional[bool] = None
@@ -38,6 +42,8 @@ class ActivityOut(BaseModel):
     activity_type: str
     schedule_rule: Optional[str] = None
     schedule_day: Optional[int] = None
+    schedule_days: Optional[str] = None
+    weekly_target: Optional[int] = None
     scheduled_time: Optional[str] = None
     due_date: Optional[date] = None
     is_active: bool

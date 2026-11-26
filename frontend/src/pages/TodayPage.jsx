@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react'
 import { CheckCircle2, Circle, Clock } from 'lucide-react'
 import { todayApi } from '../services/api'
 
+function formatTime12h(timeStr) {
+  if (!timeStr) return ''
+  const [h, m] = timeStr.split(':').map(Number)
+  const suffix = h >= 12 ? 'PM' : 'AM'
+  const hour = h % 12 || 12
+  return `${hour}:${String(m).padStart(2, '0')} ${suffix}`
+}
+
 function Section({ title, items, onToggle }) {
   return (
     <div className="space-y-2">
@@ -34,7 +42,7 @@ function Section({ title, items, onToggle }) {
                 {item.scheduled_time && (
                   <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300">
                     <Clock className="w-3 h-3" />
-                    {item.scheduled_time}
+                    {formatTime12h(item.scheduled_time)}
                   </span>
                 )}
                 <span className="text-[11px] px-2 py-0.5 rounded-md bg-zinc-800/80 text-zinc-400 capitalize">

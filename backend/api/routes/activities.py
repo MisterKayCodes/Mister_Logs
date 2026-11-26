@@ -1,6 +1,7 @@
 import csv
 import io
-from datetime import date
+from collections import Counter
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,7 +15,7 @@ from data.schemas import ActivityCreate, ActivityOut, ActivityUpdate, TodayItemO
 router = APIRouter(prefix="/api", tags=["Activities"])
 
 
-def _is_due_today(activity: Activity, today: date) -> bool:
+def _is_due_today(activity: Activity, today: date, week_counts: Counter, completed_today_ids: set[int]) -> bool:
     """Return True if an active activity should appear on today's checklist."""
     if not activity.is_active:
         return False
@@ -23,8 +24,14 @@ def _is_due_today(activity: Activity, today: date) -> bool:
             return True
         if activity.schedule_rule == "weekly":
             return activity.schedule_day == today.weekday()
+        if activity.schedule_rule == "custom_days" and activity.schedule_days:
+            days = {d.strip() for d in activity.schedule_days.split(",") if d.strip()}
+            return str(today.weekday()) in days
         return True
-    # Flexible and one_time activities appear on Today until archived/completed
+    if activity.activity_type == "flexible":
+        if activity.weekly_target and activity.id not in completed_today_ids:
+            return week_counts[activity.id] < activity.weekly_target
+        return True
     if activity.activity_type == "one_time" and activity.due_date:
         return activity.due_date <= today
     return True
@@ -33,20 +40,20 @@ def _is_due_today(activity: Activity, today: date) -> bool:
 @router.get("/today", response_model=TodayResponse)
 def get_today(db: Session = Depends(get_db)):
     today = date.today()
+    week_start = today - timedelta(days=today.weekday())  # Monday of current week
     activities = (
         db.query(Activity)
         .filter(Activity.is_active == True)
         .order_by(Activity.scheduled_time.asc().nullslast(), Activity.id.asc())
         .all()
     )
-    completed_ids = {
-        log.activity_id
-        for log in db.query(ActivityLog).filter(ActivityLog.completed_date == today).all()
-    }
+    week_logs = db.query(ActivityLog).filter(ActivityLog.completed_date >= week_start).all()
+    completed_ids = {log.activity_id for log in week_logs if log.completed_date == today}
+    week_counts = Counter(log.activity_id for log in week_logs)
 
     business, personal = [], []
     for act in activities:
-        if not _is_due_today(act, today):
+        if not _is_due_today(act, today, week_counts, completed_ids):
             continue
         item = TodayItemOut.model_validate(act)
         item.completed_today = act.id in completed_ids
@@ -122,8 +129,44 @@ def delete_activity(activity_id: int, db: Session = Depends(get_db)):
 @router.get("/activities/export")
 def export_activities(
     format: Literal["csv", "json"] = Query("csv"),
+    scope: Literal["activities", "logs"] = Query("activities"),
     db: Session = Depends(get_db),
 ):
+    if scope == "logs":
+        logs = (
+            db.query(ActivityLog, Activity.title, Activity.category)
+            .join(Activity, ActivityLog.activity_id == Activity.id)
+            .order_by(ActivityLog.completed_date.desc(), ActivityLog.id.desc())
+            .all()
+        )
+        if format == "json":
+            data = [
+                {
+                    "log_id": log.id,
+                    "activity_id": log.activity_id,
+                    "title": title,
+                    "category": category,
+                    "completed_date": log.completed_date.isoformat(),
+                    "completed_at": log.completed_at.isoformat(),
+                }
+                for log, title, category in logs
+            ]
+            return JSONResponse(
+                content=data,
+                headers={"Content-Disposition": "attachment; filename=mister_log_activity_logs.json"},
+            )
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["log_id", "activity_id", "title", "category", "completed_date", "completed_at"])
+        for log, title, category in logs:
+            writer.writerow([log.id, log.activity_id, title, category, log.completed_date.isoformat(), log.completed_at.isoformat()])
+        output.seek(0)
+        return StreamingResponse(
+            iter([output.getvalue()]),
+            media_type="text/csv",
+            headers={"Content-Disposition": "attachment; filename=mister_log_activity_logs.csv"},
+        )
+
     activities = db.query(Activity).order_by(Activity.id.asc()).all()
     if format == "json":
         data = [ActivityOut.model_validate(a).model_dump(mode="json") for a in activities]
@@ -135,12 +178,13 @@ def export_activities(
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(
-        ["id", "title", "category", "activity_type", "schedule_rule", "schedule_day", "scheduled_time", "due_date", "is_active", "created_at"]
+        ["id", "title", "category", "activity_type", "schedule_rule", "schedule_day", "schedule_days", "weekly_target", "scheduled_time", "due_date", "is_active", "created_at"]
     )
     for a in activities:
         writer.writerow([
             a.id, a.title, a.category, a.activity_type,
             a.schedule_rule or "", a.schedule_day if a.schedule_day is not None else "",
+            a.schedule_days or "", a.weekly_target if a.weekly_target is not None else "",
             a.scheduled_time or "", a.due_date.isoformat() if a.due_date else "",
             a.is_active, a.created_at.isoformat(),
         ])

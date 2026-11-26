@@ -21,6 +21,14 @@ def get_db():
 
 
 def init_db():
-    """Create all database tables if they do not exist."""
+    """Create all database tables if they do not exist, and add any new columns."""
+    from sqlalchemy import text
     from data import models  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    with engine.connect() as conn:
+        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(activities)"))}
+        if "schedule_days" not in cols:
+            conn.execute(text("ALTER TABLE activities ADD COLUMN schedule_days VARCHAR(50)"))
+        if "weekly_target" not in cols:
+            conn.execute(text("ALTER TABLE activities ADD COLUMN weekly_target INTEGER"))
+        conn.commit()

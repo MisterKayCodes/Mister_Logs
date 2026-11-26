@@ -11,8 +11,10 @@ class Activity(Base):
     title = Column(String(255), nullable=False)
     category = Column(String(50), nullable=False, default="business")  # business | personal
     activity_type = Column(String(50), nullable=False, default="flexible")  # recurring | flexible | one_time
-    schedule_rule = Column(String(50), nullable=True)  # daily | weekly | None
+    schedule_rule = Column(String(50), nullable=True)  # daily | weekly | custom_days | None
     schedule_day = Column(Integer, nullable=True)  # 0 (Mon) - 6 (Sun) for weekly
+    schedule_days = Column(String(50), nullable=True)  # comma-separated e.g. "0,2,4"
+    weekly_target = Column(Integer, nullable=True)  # e.g. 2 or 3 times/week for flexible
     scheduled_time = Column(String(10), nullable=True)  # "HH:MM"
     due_date = Column(Date, nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
