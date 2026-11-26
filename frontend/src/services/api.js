@@ -15,3 +15,11 @@ export const activitiesApi = {
   remove: (id) => api.delete(`/activities/${id}`).then((r) => r.data),
   exportUrl: (format = 'csv') => `/api/activities/export?format=${format}`,
 }
+
+export const financeApi = {
+  list: (txType = '') =>
+    api.get('/finance/transactions', { params: txType ? { tx_type: txType } : {} }).then((r) => r.data),
+  create: (payload) => api.post('/finance/transactions', payload).then((r) => r.data),
+  remove: (id) => api.delete(`/finance/transactions/${id}`).then((r) => r.data),
+  exportUrl: (format = 'csv') => `/api/finance/export?format=${format}`,
+}

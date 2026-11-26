@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from data.database import Base
 
@@ -30,3 +30,16 @@ class ActivityLog(Base):
     completed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
     activity = relationship("Activity", back_populates="logs")
+
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tx_date = Column(Date, nullable=False, default=date.today, index=True)
+    account = Column(String(100), nullable=False)
+    description = Column(String(255), nullable=False)
+    category = Column(String(100), nullable=False)
+    tx_type = Column(String(50), nullable=False, default="expense")  # expense | income | transfer | bank_charge
+    amount = Column(Float, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

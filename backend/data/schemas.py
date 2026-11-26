@@ -52,3 +52,28 @@ class TodayResponse(BaseModel):
     date: date
     business: list[TodayItemOut]
     personal: list[TodayItemOut]
+
+
+TxType = Literal["expense", "income", "transfer", "bank_charge"]
+
+
+class TransactionCreate(BaseModel):
+    tx_date: Optional[date] = None
+    account: str
+    description: str
+    category: str
+    tx_type: TxType = "expense"
+    amount: float
+
+
+class TransactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    tx_date: date
+    account: str
+    description: str
+    category: str
+    tx_type: str
+    amount: float
+    created_at: datetime

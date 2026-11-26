@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import TodayPage from './pages/TodayPage'
 import ActivitiesPage from './pages/ActivitiesPage'
+import FinancePage from './pages/FinancePage'
 
 const TABS = [
   { id: 'today', label: 'TODAY' },
@@ -38,11 +39,7 @@ export default function App() {
       <main className="max-w-3xl mx-auto px-4 py-6">
         {tab === 'today' && <TodayPage />}
         {tab === 'activities' && <ActivitiesPage />}
-        {tab === 'finance' && (
-          <div className="p-8 rounded-xl bg-zinc-900 border border-zinc-800 text-center text-zinc-400 text-sm">
-            Finance module — coming in Milestone 2.
-          </div>
-        )}
+        {tab === 'finance' && <FinancePage />}
         {tab === 'notes' && (
           <div className="p-8 rounded-xl bg-zinc-900 border border-zinc-800 text-center text-zinc-400 text-sm">
             Notes module — coming in Milestone 3.

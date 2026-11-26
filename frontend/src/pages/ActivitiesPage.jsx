@@ -74,14 +74,14 @@ export default function ActivitiesPage() {
           placeholder="Activity title (e.g. Check Telegram channels)"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-600"
+          className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-600"
         />
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-200"
+            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-zinc-200"
           >
             <option value="business">Business</option>
             <option value="personal">Personal</option>
@@ -90,7 +90,7 @@ export default function ActivitiesPage() {
           <select
             value={activityType}
             onChange={(e) => setActivityType(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-200"
+            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-zinc-200"
           >
             <option value="recurring">Recurring</option>
             <option value="flexible">Flexible</option>
@@ -101,7 +101,7 @@ export default function ActivitiesPage() {
             <select
               value={scheduleRule}
               onChange={(e) => setScheduleRule(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-200"
+              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-zinc-200"
             >
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
@@ -112,7 +112,7 @@ export default function ActivitiesPage() {
             <select
               value={scheduleDay}
               onChange={(e) => setScheduleDay(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-200"
+              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-zinc-200"
             >
               {DAYS.map((d, i) => (
                 <option key={d} value={i}>{d}</option>
@@ -125,7 +125,7 @@ export default function ActivitiesPage() {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-200"
+              className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-zinc-200"
             />
           )}
 
@@ -134,7 +134,7 @@ export default function ActivitiesPage() {
             value={scheduledTime}
             onChange={(e) => setScheduledTime(e.target.value)}
             title="Optional scheduled time"
-            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-zinc-200"
+            className="px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-base sm:text-sm text-zinc-200"
           />
         </div>
 
