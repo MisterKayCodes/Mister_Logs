@@ -25,6 +25,10 @@ export const financeApi = {
   update: (id, payload) => api.patch(`/finance/transactions/${id}`, payload).then((r) => r.data),
   remove: (id) => api.delete(`/finance/transactions/${id}`).then((r) => r.data),
   exportUrl: (format = 'csv') => `/api/finance/export?format=${format}`,
+  // purchase items
+  listItems: (txId) => api.get(`/finance/transactions/${txId}/items`).then((r) => r.data),
+  addItem: (txId, payload) => api.post(`/finance/transactions/${txId}/items`, payload).then((r) => r.data),
+  removeItem: (txId, itemId) => api.delete(`/finance/transactions/${txId}/items/${itemId}`).then((r) => r.data),
 }
 
 export const notesApi = {

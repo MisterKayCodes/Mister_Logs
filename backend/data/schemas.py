@@ -124,6 +124,29 @@ class PaginatedTransactions(BaseModel):
     pages: int
 
 
+class PurchaseItemCreate(BaseModel):
+    item_name: str
+    quantity: float = 1
+    unit: Optional[str] = None
+    seller: Optional[str] = None
+    amount: float
+    notes: Optional[str] = None
+
+
+class PurchaseItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    transaction_id: int
+    item_name: str
+    quantity: float
+    unit: Optional[str] = None
+    seller: Optional[str] = None
+    amount: float
+    notes: Optional[str] = None
+    created_at: datetime
+
+
 class FolderCreate(BaseModel):
     name: str
 

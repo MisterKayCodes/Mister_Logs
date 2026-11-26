@@ -46,6 +46,24 @@ class Transaction(Base):
     amount = Column(Float, nullable=False)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
+    purchase_items = relationship("PurchaseItem", back_populates="transaction", cascade="all, delete-orphan")
+
+
+class PurchaseItem(Base):
+    __tablename__ = "purchase_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    transaction_id = Column(Integer, ForeignKey("transactions.id", ondelete="CASCADE"), nullable=False, index=True)
+    item_name = Column(String(255), nullable=False)
+    quantity = Column(Float, nullable=False, default=1)
+    unit = Column(String(50), nullable=True)   # Piece | Sachet | Nylon | Loaf | Cup | Bulb | kg | etc.
+    seller = Column(String(100), nullable=True)
+    amount = Column(Float, nullable=False)
+    notes = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    transaction = relationship("Transaction", back_populates="purchase_items")
+
 
 class Note(Base):
     __tablename__ = "notes"

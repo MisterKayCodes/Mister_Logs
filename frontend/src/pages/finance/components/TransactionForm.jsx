@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, Save, Trash2 } from 'lucide-react'
+import PurchaseItems from './PurchaseItems'
 
 const ACCOUNTS = ['PalmPay', 'Sterling', 'Kuda', 'FCMB', 'UBA', 'Crypto', 'Cash']
 const CATEGORIES = ['Needs', 'Wants', 'Engineering', 'Business Growth', 'Savings', 'Investment']
@@ -125,6 +126,12 @@ export default function TransactionForm({ initial, onSave, onDelete, onBack }) {
         >
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
+      )}
+
+      {isEdit && (
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+          <PurchaseItems txId={initial.id} txAmount={Number(initial.amount)} />
+        </div>
       )}
     </form>
   )

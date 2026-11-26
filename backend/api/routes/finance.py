@@ -10,9 +10,11 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from data.database import get_db
-from data.models import Transaction
+from data.models import Transaction, PurchaseItem
 from data.schemas import (
     PaginatedTransactions,
+    PurchaseItemCreate,
+    PurchaseItemOut,
     TransactionCreate,
     TransactionOut,
     TransactionUpdate,
@@ -103,6 +105,40 @@ def delete_transaction(tx_id: int, db: Session = Depends(get_db)):
     db.delete(tx)
     db.commit()
     return {"deleted": True, "id": tx_id}
+
+
+# ── Purchase Items ────────────────────────────────────────────────────────────
+
+@router.get("/transactions/{tx_id}/items", response_model=list[PurchaseItemOut])
+def list_items(tx_id: int, db: Session = Depends(get_db)):
+    tx = db.query(Transaction).filter(Transaction.id == tx_id).first()
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    return db.query(PurchaseItem).filter(PurchaseItem.transaction_id == tx_id).order_by(PurchaseItem.id).all()
+
+
+@router.post("/transactions/{tx_id}/items", response_model=PurchaseItemOut, status_code=201)
+def add_item(tx_id: int, payload: PurchaseItemCreate, db: Session = Depends(get_db)):
+    tx = db.query(Transaction).filter(Transaction.id == tx_id).first()
+    if not tx:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    item = PurchaseItem(transaction_id=tx_id, **payload.model_dump())
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@router.delete("/transactions/{tx_id}/items/{item_id}")
+def delete_item(tx_id: int, item_id: int, db: Session = Depends(get_db)):
+    item = db.query(PurchaseItem).filter(
+        PurchaseItem.id == item_id, PurchaseItem.transaction_id == tx_id
+    ).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    db.delete(item)
+    db.commit()
+    return {"deleted": True, "id": item_id}
 
 
 @router.get("/export")
