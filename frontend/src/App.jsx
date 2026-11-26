@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import TodayPage from './pages/TodayPage'
-import ActivitiesPage from './pages/ActivitiesPage'
+import ActivitiesPage from './pages/activities'
 import FinancePage from './pages/finance'
 import NotesPage from './pages/notes'
 
