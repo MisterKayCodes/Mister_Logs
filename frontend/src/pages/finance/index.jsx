@@ -14,7 +14,7 @@ const PERIODS = [
 
 export default function FinancePage() {
   const [data, setData] = useState({ items: [], total: 0, page: 1, pages: 1 })
-  const [period, setPeriod] = useState('')
+  const [period, setPeriod] = useState('today')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
