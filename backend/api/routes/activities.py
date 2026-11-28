@@ -15,7 +15,13 @@ from data.schemas import ActivityCreate, ActivityOut, ActivityUpdate, TodayItemO
 router = APIRouter(prefix="/api", tags=["Activities"])
 
 
-def _is_due_today(activity: Activity, today: date, week_counts: Counter, completed_today_ids: set[int]) -> bool:
+def _is_due_today(
+    activity: Activity,
+    today: date,
+    week_counts: Counter,
+    completed_today_ids: set[int],
+    completed_before_today_ids: set[int] | None = None,
+) -> bool:
     """Return True if an active activity should appear on today's checklist."""
     if not activity.is_active:
         return False
@@ -32,8 +38,12 @@ def _is_due_today(activity: Activity, today: date, week_counts: Counter, complet
         if activity.weekly_target and activity.id not in completed_today_ids:
             return week_counts[activity.id] < activity.weekly_target
         return True
-    if activity.activity_type == "one_time" and activity.due_date:
-        return activity.due_date <= today
+    if activity.activity_type == "one_time":
+        if completed_before_today_ids and activity.id in completed_before_today_ids:
+            return False
+        if activity.due_date:
+            return activity.due_date <= today
+        return True
     return True
 
 
@@ -50,10 +60,14 @@ def get_today(db: Session = Depends(get_db)):
     week_logs = db.query(ActivityLog).filter(ActivityLog.completed_date >= week_start).all()
     completed_ids = {log.activity_id for log in week_logs if log.completed_date == today}
     week_counts = Counter(log.activity_id for log in week_logs)
+    completed_before_today_ids = {
+        log.activity_id
+        for log in db.query(ActivityLog.activity_id).filter(ActivityLog.completed_date < today).all()
+    }
 
     business, personal = [], []
     for act in activities:
-        if not _is_due_today(act, today, week_counts, completed_ids):
+        if not _is_due_today(act, today, week_counts, completed_ids, completed_before_today_ids):
             continue
         item = TodayItemOut.model_validate(act)
         item.completed_today = act.id in completed_ids
