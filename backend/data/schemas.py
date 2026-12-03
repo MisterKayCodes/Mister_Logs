@@ -114,8 +114,10 @@ class NoteOut(BaseModel):
 
 class TransactionUpdate(BaseModel):
     tx_date: Optional[date] = None
+    tx_time: Optional[str] = None
     account: Optional[str] = None
     description: Optional[str] = None
+    notes: Optional[str] = None
     category: Optional[str] = None
     tx_type: Optional[TxType] = None
     amount: Optional[float] = None
