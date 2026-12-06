@@ -64,7 +64,12 @@ def list_transactions(
     total = q.count()
     pages = max(1, math.ceil(total / limit))
     items = (
-        q.order_by(Transaction.tx_date.desc(), Transaction.id.desc())
+        q.order_by(
+            Transaction.tx_date.desc(),
+            Transaction.tx_time.desc().nullslast(),
+            Transaction.created_at.desc(),
+            Transaction.id.desc(),
+        )
         .offset((page - 1) * limit)
         .limit(limit)
         .all()
@@ -146,7 +151,16 @@ def export_transactions(
     format: Literal["csv", "json"] = Query("csv"),
     db: Session = Depends(get_db),
 ):
-    rows = db.query(Transaction).order_by(Transaction.tx_date.desc(), Transaction.id.desc()).all()
+    rows = (
+        db.query(Transaction)
+        .order_by(
+            Transaction.tx_date.desc(),
+            Transaction.tx_time.desc().nullslast(),
+            Transaction.created_at.desc(),
+            Transaction.id.desc(),
+        )
+        .all()
+    )
     if format == "json":
         data = [TransactionOut.model_validate(r).model_dump(mode="json") for r in rows]
         return JSONResponse(
