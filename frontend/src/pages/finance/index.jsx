@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Search, X } from 'lucide-react'
 import { financeApi } from '../../services/api'
 import ExportButtons from '../../components/common/ExportButtons'
+import BalanceBar from './components/BalanceBar'
 import TransactionForm from './components/TransactionForm'
 import TransactionTable from './components/TransactionTable'
 
@@ -14,6 +15,7 @@ const PERIODS = [
 
 export default function FinancePage() {
   const [data, setData] = useState({ items: [], total: 0, page: 1, pages: 1 })
+  const [balances, setBalances] = useState(null)
   const [period, setPeriod] = useState('today')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -23,6 +25,7 @@ export default function FinancePage() {
 
   const load = (p = page, per = period, q = search) => {
     financeApi.list({ period: per || undefined, search: q || undefined, page: p }).then(setData)
+    financeApi.getBalances(per || 'all').then(setBalances).catch(() => {})
   }
 
   useEffect(() => { load(1, period, search) }, [period])
@@ -133,6 +136,8 @@ export default function FinancePage() {
           )}
         </div>
       </div>
+
+      <BalanceBar balances={balances} onUpdated={() => load(page, period, search)} />
 
       <div className="flex-1 flex flex-col gap-3">
         <TransactionTable

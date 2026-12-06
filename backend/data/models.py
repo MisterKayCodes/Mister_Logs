@@ -67,6 +67,16 @@ class PurchaseItem(Base):
     transaction = relationship("Transaction", back_populates="purchase_items")
 
 
+class AccountOpeningBalance(Base):
+    __tablename__ = "account_opening_balances"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account = Column(String(100), nullable=False, unique=True)
+    opening_date = Column(Date, nullable=False)
+    amount = Column(Float, nullable=False, default=0.0)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
 class Note(Base):
     __tablename__ = "notes"
 

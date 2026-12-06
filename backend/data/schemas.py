@@ -130,6 +130,31 @@ class PaginatedTransactions(BaseModel):
     pages: int
 
 
+class OpeningBalanceCreate(BaseModel):
+    account: str
+    opening_date: date
+    amount: float
+
+
+class AccountBalanceOut(BaseModel):
+    account: str
+    opening_date: Optional[date] = None
+    opening: float
+    closing: float
+
+
+class BalancesSummaryOut(BaseModel):
+    period: str
+    total_opening: float
+    total_closing: float
+    accounts: list[AccountBalanceOut]
+
+
+class ReconcileIn(BaseModel):
+    account: str
+    actual_balance: float
+
+
 class PurchaseItemCreate(BaseModel):
     item_name: str
     quantity: float = 1

@@ -10,11 +10,15 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from data.database import get_db
-from data.models import Transaction, PurchaseItem
+from data.models import AccountOpeningBalance, PurchaseItem, Transaction
 from data.schemas import (
+    AccountBalanceOut,
+    BalancesSummaryOut,
+    OpeningBalanceCreate,
     PaginatedTransactions,
     PurchaseItemCreate,
     PurchaseItemOut,
+    ReconcileIn,
     TransactionCreate,
     TransactionOut,
     TransactionUpdate,
@@ -185,3 +189,127 @@ def export_transactions(
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=mister_log_finance.csv"},
     )
+
+
+def _period_start(period: str) -> Optional[date]:
+    today = date.today()
+    if period == "today":
+        return today
+    if period == "week":
+        return today - timedelta(days=today.weekday())
+    if period == "month":
+        return today.replace(day=1)
+    return None
+
+
+def _tx_delta(tx: Transaction, account_name: str) -> float:
+    amt = float(tx.amount or 0)
+    if tx.tx_type in ("income", "gift_received", "refund"):
+        return amt if tx.account == account_name else 0.0
+    if tx.tx_type in ("expense", "gift_given"):
+        return -amt if tx.account == account_name else 0.0
+    if tx.tx_type == "internal_transfer":
+        delta = 0.0
+        if tx.account == account_name:
+            delta -= amt
+        if f"to {account_name.lower()}" in (tx.description or "").lower():
+            delta += amt
+        return delta
+    return 0.0
+
+
+def _compute_account_balance(
+    account_name: str,
+    opening_row: Optional[AccountOpeningBalance],
+    txs: list[Transaction],
+    p_start: Optional[date],
+) -> AccountBalanceOut:
+    op_date = opening_row.opening_date if opening_row else None
+    op_amt = float(opening_row.amount) if opening_row else 0.0
+
+    # Transactions on or after opening_date (if set)
+    relevant = [t for t in txs if op_date is None or t.tx_date >= op_date]
+
+    if p_start is None:
+        opening = op_amt
+    else:
+        opening = op_amt + sum(_tx_delta(t, account_name) for t in relevant if t.tx_date < p_start)
+
+    closing = op_amt + sum(_tx_delta(t, account_name) for t in relevant)
+    return AccountBalanceOut(
+        account=account_name,
+        opening_date=op_date,
+        opening=round(opening, 2),
+        closing=round(closing, 2),
+    )
+
+
+@router.get("/balances", response_model=BalancesSummaryOut)
+def get_balances(
+    period: Literal["today", "week", "month", "all"] = Query("today"),
+    db: Session = Depends(get_db),
+):
+    openings = db.query(AccountOpeningBalance).all()
+    opening_map = {o.account: o for o in openings}
+    txs = db.query(Transaction).order_by(Transaction.tx_date.asc(), Transaction.tx_time.asc().nullslast(), Transaction.id.asc()).all()
+
+    # Include all accounts that have an opening balance
+    accounts = sorted(opening_map.keys())
+    p_start = _period_start(period)
+    results = [_compute_account_balance(acc, opening_map.get(acc), txs, p_start) for acc in accounts]
+
+    return BalancesSummaryOut(
+        period=period,
+        total_opening=round(sum(r.opening for r in results), 2),
+        total_closing=round(sum(r.closing for r in results), 2),
+        accounts=results,
+    )
+
+
+@router.post("/balances/opening", response_model=AccountBalanceOut)
+def set_opening_balance(payload: OpeningBalanceCreate, db: Session = Depends(get_db)):
+    row = db.query(AccountOpeningBalance).filter(AccountOpeningBalance.account == payload.account).first()
+    if row:
+        row.opening_date = payload.opening_date
+        row.amount = payload.amount
+    else:
+        row = AccountOpeningBalance(
+            account=payload.account,
+            opening_date=payload.opening_date,
+            amount=payload.amount,
+        )
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+    return AccountBalanceOut(
+        account=row.account,
+        opening_date=row.opening_date,
+        opening=round(row.amount, 2),
+        closing=round(row.amount, 2),
+    )
+
+
+@router.post("/balances/reconcile", response_model=TransactionOut)
+def reconcile_balance(payload: ReconcileIn, db: Session = Depends(get_db)):
+    opening_row = db.query(AccountOpeningBalance).filter(AccountOpeningBalance.account == payload.account).first()
+    txs = db.query(Transaction).all()
+    current = _compute_account_balance(payload.account, opening_row, txs, None).closing
+    diff = round(payload.actual_balance - current, 2)
+    if abs(diff) < 0.01:
+        raise HTTPException(status_code=400, detail="Balance already matches — no adjustment needed")
+
+    tx_type = "expense" if diff < 0 else "refund"
+    category = "Needs" if diff < 0 else "Refund"
+    tx = Transaction(
+        tx_date=date.today(),
+        account=payload.account,
+        description="Bank Charges / Fees (Reconcile)",
+        notes=f"Reconciled {payload.account}: app {current:,.2f} -> actual {payload.actual_balance:,.2f}",
+        category=category,
+        tx_type=tx_type,
+        amount=abs(diff),
+    )
+    db.add(tx)
+    db.commit()
+    db.refresh(tx)
+    return tx

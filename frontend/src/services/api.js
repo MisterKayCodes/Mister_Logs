@@ -52,6 +52,10 @@ export const financeApi = {
   listItems: (txId) => api.get(`/finance/transactions/${txId}/items`).then((r) => r.data),
   addItem: (txId, payload) => api.post(`/finance/transactions/${txId}/items`, payload).then((r) => r.data),
   removeItem: (txId, itemId) => api.delete(`/finance/transactions/${txId}/items/${itemId}`).then((r) => r.data),
+  // balances & reconcile
+  getBalances: (period = 'today') => api.get('/finance/balances', { params: { period } }).then((r) => r.data),
+  setOpening: (payload) => api.post('/finance/balances/opening', payload).then((r) => r.data),
+  reconcile: (payload) => api.post('/finance/balances/reconcile', payload).then((r) => r.data),
 }
 
 export const notesApi = {
