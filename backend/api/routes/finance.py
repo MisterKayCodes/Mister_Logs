@@ -169,11 +169,15 @@ def export_transactions(
         )
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["id", "tx_date", "tx_time", "account", "description", "notes", "category", "tx_type", "amount", "created_at"])
+    writer.writerow(["id", "tx_date", "tx_time", "account", "description", "notes", "category", "tx_type", "amount", "items", "created_at"])
     for r in rows:
+        items_str = "; ".join(
+            f"{it.item_name} ({it.quantity} {it.unit} = {it.amount})"
+            for it in r.purchase_items
+        )
         writer.writerow([
             r.id, r.tx_date.isoformat(), r.tx_time or "", r.account, r.description,
-            r.notes or "", r.category, r.tx_type, r.amount, r.created_at.isoformat(),
+            r.notes or "", r.category, r.tx_type, r.amount, items_str, r.created_at.isoformat(),
         ])
     output.seek(0)
     return StreamingResponse(
