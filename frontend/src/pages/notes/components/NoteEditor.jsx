@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, Check, Copy, Pencil, Save, Trash2 } from 'lucide-react'
+import ReactMarkdown from 'react-markdown'
+import { ArrowLeft, Check, Copy, Moon, Pencil, Save, Sun, Trash2 } from 'lucide-react'
 import Button from '../../../components/ui/Button'
 
 export default function NoteEditor({
@@ -14,9 +15,17 @@ export default function NoteEditor({
   // Default existing notes to read-only so tapping a note never triggers accidental edits or mobile keyboard popups
   const [editing, setEditing] = useState(!note?.id)
   const [copied, setCopied] = useState(false)
+  // Persist reader theme separately from the main app so long-form reading can be light during the day
+  const [light, setLight] = useState(() => localStorage.getItem('ml_note_light') === '1')
   const [title, setTitle] = useState(note?.title || '')
   const [folder, setFolder] = useState(note?.folder || defaultFolder || 'General')
   const [content, setContent] = useState(note?.content || '')
+
+  const toggleLight = () => {
+    const next = !light
+    setLight(next)
+    localStorage.setItem('ml_note_light', next ? '1' : '0')
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -35,12 +44,12 @@ export default function NoteEditor({
   if (!editing) {
     return (
       // Full-screen overlay hides the app header/tabs for distraction-free reading
-      <div className="fixed inset-0 z-50 bg-zinc-950 flex flex-col">
-        <div className="flex items-center justify-between px-4 sm:px-8 h-14 border-b border-zinc-800/80 shrink-0">
+      <div className={`fixed inset-0 z-50 flex flex-col transition-colors ${light ? 'bg-zinc-50 text-zinc-900' : 'bg-zinc-950 text-zinc-100'}`}>
+        <div className={`flex items-center justify-between px-4 sm:px-8 h-14 border-b shrink-0 ${light ? 'border-zinc-200' : 'border-zinc-800/80'}`}>
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white"
+            className={`inline-flex items-center gap-1.5 text-sm ${light ? 'text-zinc-600 hover:text-zinc-900' : 'text-zinc-400 hover:text-white'}`}
           >
             <ArrowLeft className="w-4 h-4" /> {backLabel}
           </button>
@@ -48,16 +57,24 @@ export default function NoteEditor({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-xs font-medium text-zinc-200 transition"
+              onClick={toggleLight}
+              title={light ? 'Dark reader' : 'Light reader'}
+              className={`p-1.5 rounded-lg border transition ${light ? 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-100' : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:bg-zinc-800'}`}
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {light ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition ${light ? 'bg-white border-zinc-200 text-zinc-800 hover:bg-zinc-100' : 'bg-zinc-900 border-zinc-800 text-zinc-200 hover:bg-zinc-800'}`}
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white transition"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${light ? 'bg-zinc-900 text-white hover:bg-zinc-800' : 'bg-zinc-800 text-white hover:bg-zinc-700'}`}
             >
               <Pencil className="w-3.5 h-3.5" /> Edit
             </button>
@@ -66,12 +83,21 @@ export default function NoteEditor({
 
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5">
           <div className="max-w-3xl mx-auto">
-            <div className="pb-4 border-b border-zinc-800/80">
-              <h1 className="text-xl sm:text-2xl font-bold text-white leading-snug">{title}</h1>
-              <span className="inline-block mt-1.5 text-xs text-zinc-500">{folder}</span>
+            <div className={`pb-4 border-b ${light ? 'border-zinc-200' : 'border-zinc-800/80'}`}>
+              <h1 className={`text-xl sm:text-2xl font-bold leading-snug ${light ? 'text-zinc-950' : 'text-white'}`}>{title}</h1>
+              <span className={`inline-block mt-1.5 text-xs ${light ? 'text-zinc-500' : 'text-zinc-500'}`}>{folder}</span>
             </div>
-            <div className="pt-5 text-base sm:text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap break-words">
-              {content || <span className="text-zinc-600 italic">Empty note</span>}
+            {/* Render Markdown so pasted ChatGPT/Claude notes format cleanly */}
+            <div className={`pt-5 text-base sm:text-sm leading-relaxed space-y-3 break-words [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-bold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_strong]:font-semibold [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:italic ${
+              light
+                ? 'text-zinc-800 [&_h1]:text-zinc-950 [&_h2]:text-zinc-950 [&_strong]:text-zinc-950 [&_code]:bg-zinc-200/80 [&_pre]:bg-zinc-200/80 [&_blockquote]:border-zinc-300 [&_blockquote]:text-zinc-600'
+                : 'text-zinc-200 [&_h1]:text-white [&_h2]:text-white [&_strong]:text-white [&_code]:bg-zinc-800 [&_pre]:bg-zinc-900 [&_blockquote]:border-zinc-700 [&_blockquote]:text-zinc-400'
+            }`}>
+              {content ? (
+                <ReactMarkdown>{content}</ReactMarkdown>
+              ) : (
+                <span className="text-zinc-500 italic">Empty note</span>
+              )}
             </div>
           </div>
         </div>
