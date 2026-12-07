@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import { Plus, Search, X, Loader } from 'lucide-react'
 import { financeApi } from '../../services/api'
 import ExportButtons from '../../components/common/ExportButtons'
 import BalanceBar from './components/BalanceBar'
@@ -16,6 +16,7 @@ const PERIODS = [
 export default function FinancePage() {
   const [data, setData] = useState({ items: [], total: 0, page: 1, pages: 1 })
   const [balances, setBalances] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [period, setPeriod] = useState('today')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
@@ -24,8 +25,11 @@ export default function FinancePage() {
   const [editTx, setEditTx] = useState(null)
 
   const load = (p = page, per = period, q = search) => {
-    financeApi.list({ period: per || undefined, search: q || undefined, page: p }).then(setData)
-    financeApi.getBalances(per || 'all').then(setBalances).catch(() => {})
+    setLoading(true)
+    Promise.all([
+      financeApi.list({ period: per || undefined, search: q || undefined, page: p }).then(setData),
+      financeApi.getBalances(per || 'all').then(setBalances).catch(() => {}),
+    ]).finally(() => setLoading(false))
   }
 
   useEffect(() => { load(1, period, search) }, [period])
@@ -140,13 +144,19 @@ export default function FinancePage() {
       <BalanceBar balances={balances} onUpdated={() => load(page, period, search)} />
 
       <div className="flex-1 flex flex-col gap-3">
-        <TransactionTable
-          items={data.items}
-          page={data.page}
-          pages={data.pages}
-          onPageChange={setPage}
-          onSelect={(tx) => { setEditTx(tx); setView('edit') }}
-        />
+        {loading ? (
+          <div className="flex items-center justify-center py-12 text-zinc-400">
+            <Loader className="w-5 h-5 animate-spin" />
+          </div>
+        ) : (
+          <TransactionTable
+            items={data.items}
+            page={data.page}
+            pages={data.pages}
+            onPageChange={setPage}
+            onSelect={(tx) => { setEditTx(tx); setView('edit') }}
+          />
+        )}
       </div>
     </div>
   )

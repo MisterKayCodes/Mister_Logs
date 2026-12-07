@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { LogOut, RefreshCw } from 'lucide-react'
 import TodayPage from './pages/TodayPage'
 import ActivitiesPage from './pages/activities'
 import FinancePage from './pages/finance'
@@ -16,6 +16,10 @@ const TABS = [
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('ml_token'))
   const [tab, setTab] = useState('today')
+  // Incrementing refreshKey remounts the active tab so it re-fetches fresh data
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [pullDist, setPullDist] = useState(0)
+  const startY = useRef(null)
 
   const handleLogin = (t) => setToken(t)
 
@@ -24,12 +28,40 @@ export default function App() {
     setToken(null)
   }
 
+  const onTouchStart = (e) => {
+    // Only arm pull-to-refresh when scrolled to the very top of the page
+    if (window.scrollY <= 0) {
+      startY.current = e.touches[0].clientY
+    }
+  }
+
+  const onTouchMove = (e) => {
+    if (startY.current === null) return
+    const diff = e.touches[0].clientY - startY.current
+    if (diff > 0 && window.scrollY <= 0) {
+      setPullDist(Math.min(diff * 0.5, 80))
+    }
+  }
+
+  const onTouchEnd = () => {
+    if (pullDist >= 55) {
+      setRefreshKey((k) => k + 1)
+    }
+    startY.current = null
+    setPullDist(0)
+  }
+
   if (!token) {
     return <AuthScreen onLogin={handleLogin} />
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+    <div
+      className="min-h-screen bg-zinc-950 text-zinc-100"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
       <header className="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <span className="font-bold tracking-tight text-white">MISTER LOG</span>
@@ -60,11 +92,18 @@ export default function App() {
         </div>
       </header>
 
+      {pullDist > 12 && (
+        <div className="flex items-center justify-center py-2 text-xs text-zinc-400 gap-1.5">
+          <RefreshCw className={`w-3.5 h-3.5 ${pullDist >= 55 ? 'text-emerald-400 animate-spin' : ''}`} />
+          <span>{pullDist >= 55 ? 'Release to refresh' : 'Pull to refresh'}</span>
+        </div>
+      )}
+
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
-        {tab === 'today' && <TodayPage />}
-        {tab === 'activities' && <ActivitiesPage />}
-        {tab === 'finance' && <FinancePage />}
-        {tab === 'notes' && <NotesPage />}
+        {tab === 'today' && <TodayPage key={`today-${refreshKey}`} />}
+        {tab === 'activities' && <ActivitiesPage key={`activities-${refreshKey}`} />}
+        {tab === 'finance' && <FinancePage key={`finance-${refreshKey}`} />}
+        {tab === 'notes' && <NotesPage key={`notes-${refreshKey}`} />}
       </main>
     </div>
   )
