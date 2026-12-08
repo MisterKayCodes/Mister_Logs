@@ -18,9 +18,6 @@ cd ../frontend
 npm install
 npm run build
 
-echo "=> Deploying Frontend to Vercel (production)..."
-vercel --prod
-
 echo "=========================================="
 echo " Deployment Complete! Mister Log is live."
 echo "=========================================="
