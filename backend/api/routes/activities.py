@@ -6,6 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse, StreamingResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from data.database import get_db
@@ -138,6 +139,61 @@ def delete_activity(activity_id: int, db: Session = Depends(get_db)):
     db.delete(act)
     db.commit()
     return {"deleted": True, "id": activity_id}
+
+
+@router.get("/activities/stats")
+def get_activity_stats(
+    period: Literal["today", "week", "month", "all"] = Query("all"),
+    db: Session = Depends(get_db),
+):
+    """Return completion counts and last-done dates per activity for a time period."""
+    today = date.today()
+    start_date = None
+    if period == "today":
+        start_date = today
+    elif period == "week":
+        start_date = today - timedelta(days=today.weekday())
+    elif period == "month":
+        start_date = today.replace(day=1)
+
+    log_q = db.query(
+        ActivityLog.activity_id,
+        func.count(ActivityLog.id).label("completions"),
+        func.min(ActivityLog.completed_date).label("first_done"),
+        func.max(ActivityLog.completed_date).label("last_done"),
+    )
+    if start_date is not None:
+        log_q = log_q.filter(ActivityLog.completed_date >= start_date)
+    log_rows = {row.activity_id: row for row in log_q.group_by(ActivityLog.activity_id).all()}
+
+    activities = db.query(Activity).order_by(Activity.id.asc()).all()
+    items = []
+    for act in activities:
+        row = log_rows.get(act.id)
+        items.append({
+            "id": act.id,
+            "title": act.title,
+            "category": act.category,
+            "activity_type": act.activity_type,
+            "schedule_rule": act.schedule_rule,
+            "weekly_target": act.weekly_target,
+            "is_active": act.is_active,
+            "completions": row.completions if row else 0,
+            "first_done": row.first_done.isoformat() if row and row.first_done else None,
+            "last_done": row.last_done.isoformat() if row and row.last_done else None,
+        })
+
+    items.sort(key=lambda x: (-x["completions"], x["id"]))
+    total_completions = sum(x["completions"] for x in items)
+    top_activity = items[0] if items and items[0]["completions"] > 0 else None
+
+    return {
+        "period": period,
+        "total_completions": total_completions,
+        "top_activity": top_activity["title"] if top_activity else None,
+        "top_completions": top_activity["completions"] if top_activity else 0,
+        "items": items,
+    }
 
 
 @router.get("/activities/export")

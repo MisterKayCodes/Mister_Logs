@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { BarChart3 } from 'lucide-react'
 import { activitiesApi } from '../../services/api'
 import ExportButtons from '../../components/common/ExportButtons'
 import ActivityForm from './components/ActivityForm'
 import ActivityList from './components/ActivityList'
+import ActivityStatsModal from './components/ActivityStatsModal'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -13,6 +15,7 @@ const FILTERS = [
 export default function ActivitiesPage() {
   const [items, setItems] = useState([])
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const [showStats, setShowStats] = useState(false)
 
   const load = () => activitiesApi.list().then(setItems)
 
@@ -45,13 +48,22 @@ export default function ActivitiesPage() {
           <h1 className="text-2xl font-bold text-white">Activities</h1>
           <p className="text-sm text-zinc-400">Organise recurring routines, flexible tasks, and one-time items.</p>
         </div>
-        <ExportButtons
-          links={[
-            { label: 'CSV', href: activitiesApi.exportUrl('csv', 'activities') },
-            { label: 'JSON', href: activitiesApi.exportUrl('json', 'activities') },
-            { label: 'Logs CSV', href: activitiesApi.exportUrl('csv', 'logs') },
-          ]}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportButtons
+            links={[
+              { label: 'CSV', href: activitiesApi.exportUrl('csv', 'activities') },
+              { label: 'JSON', href: activitiesApi.exportUrl('json', 'activities') },
+              { label: 'Logs CSV', href: activitiesApi.exportUrl('csv', 'logs') },
+            ]}
+          />
+          <button
+            onClick={() => setShowStats(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20 transition"
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            Stats
+          </button>
+        </div>
       </div>
 
       <ActivityForm onCreate={handleCreate} />
@@ -75,6 +87,8 @@ export default function ActivitiesPage() {
 
         <ActivityList items={filteredItems} onUpdate={handleUpdate} onDelete={handleDelete} />
       </div>
+
+      {showStats && <ActivityStatsModal onClose={() => setShowStats(false)} />}
     </div>
   )
 }
