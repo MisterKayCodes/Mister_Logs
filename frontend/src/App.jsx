@@ -19,6 +19,7 @@ export default function App() {
   // Incrementing refreshKey remounts the active tab so it re-fetches fresh data
   const [refreshKey, setRefreshKey] = useState(0)
   const [pullDist, setPullDist] = useState(0)
+  const [disablePullRefresh, setDisablePullRefresh] = useState(false)
   const startY = useRef(null)
 
   const handleLogin = (t) => setToken(t)
@@ -29,6 +30,7 @@ export default function App() {
   }
 
   const onTouchStart = (e) => {
+    if (disablePullRefresh) return
     // Only arm pull-to-refresh when scrolled to the very top of the page
     if (window.scrollY <= 0) {
       startY.current = e.touches[0].clientY
@@ -103,7 +105,9 @@ export default function App() {
         {tab === 'today' && <TodayPage key={`today-${refreshKey}`} />}
         {tab === 'activities' && <ActivitiesPage key={`activities-${refreshKey}`} />}
         {tab === 'finance' && <FinancePage key={`finance-${refreshKey}`} />}
-        {tab === 'notes' && <NotesPage key={`notes-${refreshKey}`} />}
+        {tab === 'notes' && (
+          <NotesPage key={`notes-${refreshKey}`} onNoteOpenChange={setDisablePullRefresh} />
+        )}
       </main>
     </div>
   )

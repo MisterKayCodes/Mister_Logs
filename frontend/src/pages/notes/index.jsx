@@ -4,11 +4,16 @@ import FolderList from './components/FolderList'
 import NoteList from './components/NoteList'
 import NoteEditor from './components/NoteEditor'
 
-export default function NotesPage() {
+export default function NotesPage({ onNoteOpenChange }) {
   const [notes, setNotes] = useState([])
   const [folders, setFolders] = useState([])
   const [selectedFolder, setSelectedFolder] = useState(null)
   const [activeNote, setActiveNote] = useState(null)
+
+  useEffect(() => {
+    onNoteOpenChange?.(activeNote !== null)
+    return () => onNoteOpenChange?.(false)
+  }, [activeNote, onNoteOpenChange])
 
   const load = () => {
     notesApi.list().then(setNotes)
