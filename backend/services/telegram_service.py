@@ -26,6 +26,7 @@ OUTPUT RULES:
 3. Default account is "PalmPay" unless another bank ("UBA", "Sterling", "FCMB", "Kuda", "Cash", "Bybit") is stated.
 4. Moving money between my own banks (e.g. UBA -> PalmPay, Sterling -> PalmPay) is "internal_transfer" with category "Transfer", NEVER "income".
 5. Whenever multiple items or quantities/units are bought, include an "items" array and ensure sum(item.amount) == transaction.amount.
+6. ALWAYS fill "notes" with the "Why" (the reason/context for the spend or transfer, e.g. "Cooking beans for the week", "Funding PalmPay for groceries"). Never leave "notes" null unless zero context was given.
 
 SCHEMA PER OBJECT:
 {
@@ -36,7 +37,7 @@ SCHEMA PER OBJECT:
   "account": "PalmPay | UBA | Sterling | FCMB | Kuda | Cash | Bybit",
   "category": "Data & Airtime | Food & Groceries | Transport | Utilities | Transfer | Telegram Stars | Entertainment | Other",
   "description": "Short clean summary",
-  "notes": "Optional extra context or null",
+  "notes": "Why/context for this transaction (required when context is given)",
   "items": [
     {"item_name": "Beans", "quantity": 3, "unit": "cups", "seller": "Mummy Precious", "amount": 900}
   ]
@@ -48,8 +49,8 @@ EXAMPLE INPUT:
 EXAMPLE OUTPUT:
 ```json
 [
-  {"tx_date":"2026-12-13","tx_time":"11:17","tx_type":"internal_transfer","amount":2500,"account":"PalmPay","category":"Transfer","description":"Received from UBA","notes":null,"items":[]},
-  {"tx_date":"2026-12-13","tx_time":"11:24","tx_type":"expense","amount":1400,"account":"PalmPay","category":"Food & Groceries","description":"Beans (3 cups) & Onions (3)","notes":null,"items":[{"item_name":"Beans","quantity":3,"unit":"cups","seller":null,"amount":900},{"item_name":"Onions","quantity":3,"unit":"pcs","seller":null,"amount":500}]}
+  {"tx_date":"2026-12-13","tx_time":"11:17","tx_type":"internal_transfer","amount":2500,"account":"PalmPay","category":"Transfer","description":"Received from UBA","notes":"Funding PalmPay for groceries","items":[]},
+  {"tx_date":"2026-12-13","tx_time":"11:24","tx_type":"expense","amount":1400,"account":"PalmPay","category":"Food & Groceries","description":"Beans (3 cups) & Onions (3)","notes":"Cooking beans","items":[{"item_name":"Beans","quantity":3,"unit":"cups","seller":null,"amount":900},{"item_name":"Onions","quantity":3,"unit":"pcs","seller":null,"amount":500}]}
 ]
 ```
 
