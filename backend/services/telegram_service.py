@@ -9,13 +9,31 @@ from dotenv import load_dotenv
 import httpx
 from sqlalchemy.orm import Session
 
-from data.models import PurchaseItem, Transaction
+from data.models import PendingTelegramBatch, PurchaseItem, Transaction
 from data.schemas import TransactionCreate
 
 load_dotenv()
 
-# In-memory store of pending transaction batches keyed by preview message_id.
-PENDING_BATCHES: dict[int, list[dict[str, Any]]] = {}
+
+def save_pending_batch(db: Session, message_id: int, batch: list[dict[str, Any]]) -> None:
+    """Persist a pending Telegram batch in SQLite so any worker can resolve it."""
+    existing = db.query(PendingTelegramBatch).filter(PendingTelegramBatch.message_id == message_id).first()
+    if existing:
+        existing.payload_json = json.dumps(batch)
+    else:
+        db.add(PendingTelegramBatch(message_id=message_id, payload_json=json.dumps(batch)))
+    db.commit()
+
+
+def pop_pending_batch(db: Session, message_id: int) -> list[dict[str, Any]] | None:
+    """Retrieve and delete a pending Telegram batch from SQLite."""
+    row = db.query(PendingTelegramBatch).filter(PendingTelegramBatch.message_id == message_id).first()
+    if not row:
+        return None
+    batch = json.loads(row.payload_json)
+    db.delete(row)
+    db.commit()
+    return batch
 
 FINANCE_PROMPT_TEMPLATE = """You are a strict JSON formatter for my personal finance tracker (Mister Log).
 Convert my messy voice/text dump into a JSON array of transactions.

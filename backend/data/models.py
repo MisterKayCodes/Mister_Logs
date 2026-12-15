@@ -103,3 +103,11 @@ class AuthSession(Base):
     device_name = Column(String(100), nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
+
+class PendingTelegramBatch(Base):
+    __tablename__ = "pending_telegram_batches"
+
+    message_id = Column(Integer, primary_key=True, index=True)
+    payload_json = Column(Text, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+

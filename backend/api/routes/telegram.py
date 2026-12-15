@@ -7,10 +7,11 @@ from sqlalchemy.orm import Session
 from data.database import get_db
 from services.telegram_service import (
     FINANCE_PROMPT_TEMPLATE,
-    PENDING_BATCHES,
     extract_json_array,
     format_preview,
+    pop_pending_batch,
     save_batch,
+    save_pending_batch,
     tg_call,
 )
 
@@ -34,13 +35,13 @@ async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
             return {"ok": True}
 
         if data == "tg_log_cancel":
-            PENDING_BATCHES.pop(msg_id, None)
+            pop_pending_batch(db, msg_id)
             tg_call("answerCallbackQuery", {"callback_query_id": cb_id, "text": "Cancelled"})
             tg_call("editMessageText", {"chat_id": chat_id, "message_id": msg_id, "text": "❌ Cancelled."})
             return {"ok": True}
 
         if data == "tg_log_send":
-            batch = PENDING_BATCHES.pop(msg_id, None)
+            batch = pop_pending_batch(db, msg_id)
             if not batch:
                 tg_call("answerCallbackQuery", {"callback_query_id": cb_id, "text": "Batch expired or already sent."})
                 return {"ok": True}
@@ -82,7 +83,7 @@ async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
             })
             preview_id = sent.get("result", {}).get("message_id")
             if preview_id:
-                PENDING_BATCHES[preview_id] = batch
+                save_pending_batch(db, preview_id, batch)
         except Exception as exc:
             tg_call("sendMessage", {"chat_id": chat_id, "text": f"⚠️ Could not parse JSON: {exc}"})
 
