@@ -25,6 +25,12 @@ def save_pending_batch(db: Session, message_id: int, batch: list[dict[str, Any]]
     db.commit()
 
 
+def get_pending_batch(db: Session, message_id: int) -> list[dict[str, Any]] | None:
+    """Retrieve a pending Telegram batch from SQLite without deleting it."""
+    row = db.query(PendingTelegramBatch).filter(PendingTelegramBatch.message_id == message_id).first()
+    return json.loads(row.payload_json) if row else None
+
+
 def pop_pending_batch(db: Session, message_id: int) -> list[dict[str, Any]] | None:
     """Retrieve and delete a pending Telegram batch from SQLite."""
     row = db.query(PendingTelegramBatch).filter(PendingTelegramBatch.message_id == message_id).first()
@@ -43,7 +49,7 @@ OUTPUT RULES:
 2. Keep each ```json code block under 3,800 characters. If there are more transactions, split them into multiple separate ```json code blocks so each fits in one Telegram message.
 3. Default account is "PalmPay" unless another bank ("UBA", "Sterling", "FCMB", "Kuda", "Cash", "Bybit") is stated.
 4. Moving money between my own banks (e.g. UBA -> PalmPay, Sterling -> PalmPay) is "internal_transfer" with category "Transfer", NEVER "income".
-5. Whenever multiple items or quantities/units are bought, include an "items" array and ensure sum(item.amount) == transaction.amount.
+5. Whenever multiple items or quantities/units are bought, include an "items" array and ensure sum(item.amount) == transaction.amount. "quantity" in items must ALWAYS be a number (default 1, NEVER null).
 6. ALWAYS fill "notes" with the "Why" (the reason/context for the spend or transfer, e.g. "Cooking beans for the week", "Funding PalmPay for groceries"). Never leave "notes" null unless zero context was given.
 
 SCHEMA PER OBJECT:
@@ -181,7 +187,7 @@ def save_batch(db: Session, batch: list[dict[str, Any]]) -> int:
             db.add(PurchaseItem(
                 transaction_id=tx_row.id,
                 item_name=it["item_name"],
-                quantity=float(it.get("quantity", 1)),
+                quantity=float(it.get("quantity") or 1),
                 unit=it.get("unit"),
                 seller=it.get("seller"),
                 amount=float(it["amount"]),

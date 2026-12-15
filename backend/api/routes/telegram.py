@@ -9,6 +9,7 @@ from services.telegram_service import (
     FINANCE_PROMPT_TEMPLATE,
     extract_json_array,
     format_preview,
+    get_pending_batch,
     pop_pending_batch,
     save_batch,
     save_pending_batch,
@@ -41,12 +42,18 @@ async def telegram_webhook(request: Request, db: Session = Depends(get_db)):
             return {"ok": True}
 
         if data == "tg_log_send":
-            batch = pop_pending_batch(db, msg_id)
+            batch = get_pending_batch(db, msg_id)
             if not batch:
                 tg_call("answerCallbackQuery", {"callback_query_id": cb_id, "text": "Batch expired or already sent."})
                 return {"ok": True}
 
-            saved = save_batch(db, batch)
+            try:
+                saved = save_batch(db, batch)
+            except Exception as exc:
+                tg_call("answerCallbackQuery", {"callback_query_id": cb_id, "text": f"Error: {exc}"[:180]})
+                return {"ok": True}
+
+            pop_pending_batch(db, msg_id)
             tg_call("answerCallbackQuery", {"callback_query_id": cb_id, "text": f"Logged {saved} transactions!"})
             tg_call("editMessageText", {"chat_id": chat_id, "message_id": msg_id, "text": f"✅ Logged {saved} transaction(s) to Mister Log!"})
             return {"ok": True}
