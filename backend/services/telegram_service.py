@@ -59,7 +59,7 @@ SCHEMA PER OBJECT:
   "tx_type": "expense | income | internal_transfer | gift_given | gift_received | refund",
   "amount": 1400,
   "account": "PalmPay | UBA | Sterling | FCMB | Kuda | Cash | Bybit",
-  "category": "Data & Airtime | Food & Groceries | Transport | Utilities | Transfer | Telegram Stars | Entertainment | Other",
+  "category": "Data & Airtime | Betting | Food & Groceries | Transport | Utilities | Transfer | Telegram Stars | Entertainment | Other",
   "description": "Short clean summary",
   "notes": "Why/context for this transaction (required when context is given)",
   "items": [

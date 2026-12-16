@@ -3,7 +3,17 @@ import { ArrowLeft, Save, Trash2 } from 'lucide-react'
 import PurchaseItems from './PurchaseItems'
 
 const ACCOUNTS = ['PalmPay', 'Sterling', 'Kuda', 'FCMB', 'UBA', 'Crypto', 'Cash']
-const CATEGORIES = ['Needs', 'Wants', 'Engineering', 'Business Growth', 'Savings', 'Investment']
+const CATEGORIES = [
+  'Data & Airtime',
+  'Betting',
+  'Food & Groceries',
+  'Transport',
+  'Utilities',
+  'Transfer',
+  'Telegram Stars',
+  'Entertainment',
+  'Other',
+]
 const AUTO_CATEGORIES = {
   income: 'Income',
   gift_received: 'Gift',
@@ -25,7 +35,7 @@ export default function TransactionForm({ initial, onSave, onDelete, onBack }) {
   const [notes, setNotes] = useState(initial?.notes || '')
   const [txType, setTxType] = useState(initial?.tx_type || 'expense')
   const [category, setCategory] = useState(
-    initial?.category || (AUTO_CATEGORIES[initial?.tx_type] ? '' : 'Needs')
+    initial?.category || (AUTO_CATEGORIES[initial?.tx_type] ? '' : 'Data & Airtime')
   )
   const [amount, setAmount] = useState(initial?.amount?.toString() || '')
 

@@ -7,7 +7,16 @@ import NoteEditor from './components/NoteEditor'
 export default function NotesPage({ onNoteOpenChange }) {
   const [notes, setNotes] = useState([])
   const [folders, setFolders] = useState([])
-  const [selectedFolder, setSelectedFolder] = useState(null)
+  const [selectedFolder, setSelectedFolder] = useState(() => localStorage.getItem('ml_notes_folder') || null)
+
+  const handleSelectFolder = (folderName) => {
+    if (folderName === null) {
+      localStorage.removeItem('ml_notes_folder')
+    } else {
+      localStorage.setItem('ml_notes_folder', folderName)
+    }
+    setSelectedFolder(folderName)
+  }
   const [activeNote, setActiveNote] = useState(null)
 
   useEffect(() => {
@@ -78,7 +87,7 @@ export default function NotesPage({ onNoteOpenChange }) {
       <FolderList
         notes={notes}
         folders={folders}
-        onSelectFolder={setSelectedFolder}
+        onSelectFolder={handleSelectFolder}
         onNewNote={() => setActiveNote({ id: null })}
         onCreateFolder={handleCreateFolder}
         onRenameFolder={handleRenameFolder}
@@ -95,7 +104,7 @@ export default function NotesPage({ onNoteOpenChange }) {
     <NoteList
       folderName={selectedFolder}
       notes={visibleNotes}
-      onBack={() => setSelectedFolder(null)}
+      onBack={() => handleSelectFolder(null)}
       onNewNote={() => setActiveNote({ id: null })}
       onOpenNote={setActiveNote}
     />

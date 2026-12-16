@@ -15,7 +15,12 @@ const TABS = [
 
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('ml_token'))
-  const [tab, setTab] = useState('today')
+  const [tab, setTab] = useState(() => localStorage.getItem('ml_active_tab') || 'today')
+
+  const handleSetTab = (nextTab) => {
+    localStorage.setItem('ml_active_tab', nextTab)
+    setTab(nextTab)
+  }
   // Incrementing refreshKey remounts the active tab so it re-fetches fresh data
   const [refreshKey, setRefreshKey] = useState(0)
   const [pullDist, setPullDist] = useState(0)
@@ -72,7 +77,7 @@ export default function App() {
               {TABS.map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => setTab(t.id)}
+                  onClick={() => handleSetTab(t.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                     tab === t.id
                       ? 'bg-zinc-800 text-white'

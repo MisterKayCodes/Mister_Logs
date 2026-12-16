@@ -13,27 +13,40 @@ const PERIODS = [
   { label: 'All', value: '' },
 ]
 
+const CATEGORIES = [
+  'Data & Airtime',
+  'Betting',
+  'Food & Groceries',
+  'Transport',
+  'Utilities',
+  'Transfer',
+  'Telegram Stars',
+  'Entertainment',
+  'Other',
+]
+
 export default function FinancePage() {
   const [data, setData] = useState({ items: [], total: 0, page: 1, pages: 1 })
   const [balances, setBalances] = useState(null)
   const [loading, setLoading] = useState(true)
   const [period, setPeriod] = useState('today')
+  const [category, setCategory] = useState('')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [view, setView] = useState('list') // 'list' | 'create' | 'edit'
   const [editTx, setEditTx] = useState(null)
 
-  const load = (p = page, per = period, q = search) => {
+  const load = (p = page, per = period, q = search, cat = category) => {
     setLoading(true)
     Promise.all([
-      financeApi.list({ period: per || undefined, search: q || undefined, page: p }).then(setData),
+      financeApi.list({ period: per || undefined, search: q || undefined, category: cat || undefined, page: p }).then(setData),
       financeApi.getBalances(per || 'all').then(setBalances).catch(() => {}),
     ]).finally(() => setLoading(false))
   }
 
-  useEffect(() => { load(1, period, search) }, [period])
-  useEffect(() => { load(page, period, search) }, [page])
+  useEffect(() => { load(1, period, search, category) }, [period, category])
+  useEffect(() => { load(page, period, search, category) }, [page])
 
   const handleSearch = (val) => {
     setSearch(val)
@@ -113,6 +126,17 @@ export default function FinancePage() {
             </button>
           ))}
         </div>
+
+        <select
+          value={category}
+          onChange={(e) => { setCategory(e.target.value); setPage(1) }}
+          className="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600"
+        >
+          <option value="">All Categories</option>
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
 
         <div className="flex items-center gap-1 ml-auto">
           {searchOpen ? (

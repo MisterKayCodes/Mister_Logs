@@ -45,6 +45,7 @@ def list_transactions(
     period: Optional[str] = None,
     search: Optional[str] = None,
     tx_type: Optional[str] = None,
+    category: Optional[str] = None,
     page: int = Query(1, ge=1),
     limit: int = Query(12, ge=1, le=100),
     db: Session = Depends(get_db),
@@ -54,6 +55,9 @@ def list_transactions(
 
     if tx_type:
         q = q.filter(Transaction.tx_type == tx_type)
+
+    if category:
+        q = q.filter(Transaction.category == category)
 
     if search:
         term = f"%{search}%"
